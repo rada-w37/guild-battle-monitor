@@ -35,6 +35,8 @@ it("keeps published totals and locks the reconnect button until success and five
   try {
     await render(summary(12));
     const button = container.querySelector("button")!;
+    expect(button.getAttribute("aria-label")).toBe("KO監視を再接続");
+    expect(button.nextElementSibling?.textContent).toBe("接続中");
     const displayedCount = () => container.querySelector(".ko-victim-summary__row .ko-victim-summary__count")?.textContent;
     expect(button.disabled).toBe(false);
     await act(async () => { button.click(); button.click(); });

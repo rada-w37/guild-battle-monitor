@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { BattleMonitorConnectionControl } from "../battleMonitor/components";
 import type { KoGuildKoTotal, KoMonitorLoadState } from "./types";
 import { useKoReconnect, type KoReconnectBattleType, type KoReconnectScope } from "./useKoReconnect";
 
@@ -28,17 +29,23 @@ export function KoVictimSummaryPanel({ state, reconnectScope, battleType = "guil
     (reconnect.waiting || state.status !== "success" || state.rows.length === 0);
   const rows = retaining ? held.rows : state.status === "success" || state.status === "error" ? state.rows : [];
   const shouldMaskValues = state.status === "error" && !retaining;
+  const tone = reconnect.label === "接続中" ? "connected" : reconnect.label === "再接続中" ? "reconnecting" :
+    reconnect.label === "切断" ? "disconnected" : "disabled";
 
   return (
     <section className="ko-victim-summary" aria-labelledby="ko-victim-summary-title">
       <div className="ko-victim-summary__header-actions">
         <h2 className="ko-victim-summary__title" id="ko-victim-summary-title">被KO（推定）</h2>
-        {reconnectScope ? <>
-          <button type="button" className="connection-indicator ko-victim-summary__reconnect" disabled={reconnect.disabled}
-            aria-label="KO監視を再接続" title={reconnect.available ? "KO監視を再接続" : "現在はKO監視を再接続できません"}
-            onClick={() => { void reconnect.request(); }}><span aria-hidden="true">↻</span></button>
-          <span className="ko-victim-summary__reconnect-status" role="status">{reconnect.label}</span>
-        </> : null}
+        {reconnectScope ? (
+          <BattleMonitorConnectionControl
+            label={reconnect.label ?? "状態未確認"}
+            tone={tone}
+            actionLabel="KO監視を再接続"
+            title={reconnect.available ? "KO監視を再接続" : "現在はKO監視を再接続できません"}
+            disabled={reconnect.disabled}
+            onReconnect={() => { void reconnect.request(); }}
+          />
+        ) : null}
       </div>
       {reconnect.operationError && !reconnect.waiting ? (
         <p className="status-message status-message--error ko-victim-summary__message" role="alert">

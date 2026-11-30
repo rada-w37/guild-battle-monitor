@@ -294,7 +294,7 @@ select {
 .notification-settings-dialog__confirm-actions button:focus-visible,
 .notification-rule-card:focus-visible,
 .notification-rule-card__actions-trigger:focus-visible,
-.connection-indicator:focus-visible,
+.connection-indicator__button:focus-visible,
 .test-mode-actions button:focus-visible,
 .field__input:focus-visible {
   outline: 3px solid var(--app-focus-ring);
@@ -2419,44 +2419,65 @@ select {
 }
 
 .connection-indicator {
-  display: inline-grid;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
-  width: 28px;
-  height: 28px;
+  align-items: stretch;
+  min-height: 28px;
   border: 1px solid var(--app-border-strong);
   border-radius: 999px;
-  background: var(--app-surface);
-  cursor: pointer;
+  background: var(--app-surface-muted);
   box-shadow: 0 1px 2px var(--app-shadow);
 }
 
+.connection-indicator__button {
+  display: inline-grid;
+  flex: 0 0 31px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--app-border);
+  border-radius: 999px 0 0 999px;
+  color: var(--app-text);
+  background: var(--app-surface-strong);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.connection-indicator__button:hover:not(:disabled) {
+  color: var(--app-primary);
+}
+
+.connection-indicator__button:disabled {
+  color: var(--app-text-subtle);
+  background: transparent;
+  cursor: default;
+}
+
+.connection-indicator__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 8px 10px;
+  color: var(--app-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .connection-indicator__dot {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   background: #94a3b8;
 }
 
 .ko-victim-summary__header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.ko-victim-summary__reconnect {
-  color: inherit;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.ko-victim-summary__reconnect:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.ko-victim-summary__reconnect-status {
-  font-size: 0.75rem;
 }
 
 .connection-indicator--connected .connection-indicator__dot {

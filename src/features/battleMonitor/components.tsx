@@ -12,6 +12,28 @@ const ATTACK_ICON_PATHS = [
   "M 1053 166 L 1047 163 L 1034 163 L 888 201 L 867 211 L 809 271 L 674 419 L 820 573 L 1035 363 L 1047 347 L 1053 334 L 1057 317 L 1062 180 L 1060 174 Z"
 ];
 
+export function BattleMonitorConnectionControl({ label, tone, actionLabel, title = actionLabel, disabled, onReconnect }: {
+  readonly label: string;
+  readonly tone: "connected" | "reconnecting" | "disconnected" | "disabled";
+  readonly actionLabel: string;
+  readonly title?: string;
+  readonly disabled: boolean;
+  readonly onReconnect: () => void;
+}) {
+  return (
+    <div className={`connection-indicator connection-indicator--${tone}`}>
+      <button type="button" className="connection-indicator__button" aria-label={actionLabel}
+        title={title} disabled={disabled} onClick={onReconnect}>
+        <span aria-hidden="true">↻</span>
+      </button>
+      <span className="connection-indicator__status" role="status">
+        <span className="connection-indicator__dot" aria-hidden="true" />
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export function BattleMonitorGuildSelect<TGuildId extends string>({
   candidates,
   disabled,

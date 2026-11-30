@@ -10,7 +10,7 @@ import {
 import { createAppCapabilities } from "../../app/appCapabilities";
 import { getAppModePermissions, useAppRoute, type AppMode, type AppModePermissions } from "../../app/appMode";
 import type { AsyncLoadState } from "../../shared/asyncLoadState";
-import { BattleMonitorCastleList, BattleMonitorGuildSelect } from "../battleMonitor/components";
+import { BattleMonitorCastleList, BattleMonitorConnectionControl, BattleMonitorGuildSelect } from "../battleMonitor/components";
 import {
   loadGrandBattleParticipantGuilds,
   loadGrandBattleSnapshot
@@ -2327,15 +2327,13 @@ function ConnectionIndicator({
   const indicatorState = getConnectionIndicatorState(isAutoUpdateEnabled, state);
 
   return (
-    <button
-      className={`connection-indicator connection-indicator--${indicatorState.tone}`}
-      type="button"
-      title={indicatorState.label}
-      aria-label={`通信状態: ${indicatorState.label}`}
-      onClick={onClick}
-    >
-      <span aria-hidden="true" className="connection-indicator__dot" />
-    </button>
+    <BattleMonitorConnectionControl
+      {...indicatorState}
+      actionLabel="拠点監視を再接続"
+      title={isAutoUpdateEnabled ? "拠点監視を再接続" : "自動更新OFF"}
+      disabled={!isAutoUpdateEnabled}
+      onReconnect={onClick}
+    />
   );
 }
 

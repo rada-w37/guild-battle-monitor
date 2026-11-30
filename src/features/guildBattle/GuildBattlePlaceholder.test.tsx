@@ -1038,7 +1038,7 @@ describe("GuildBattlePlaceholder", () => {
     await clickGrandBattleUpdateButton();
 
     expect(realtimeClient.subscriptions).toHaveLength(0);
-    expect(getConnectionIndicator().classList.contains("connection-indicator--disabled")).toBe(true);
+    expect(getConnectionIndicator().disabled).toBe(true);
   });
 
   it("toggles GrandBattle auto update from the common settings dialog", async () => {
@@ -1084,7 +1084,7 @@ describe("GuildBattlePlaceholder", () => {
 
     expect(getStoredViewSettings().autoUpdate).toBe(false);
     expect(realtimeClient.sentUnsubscriptions).toHaveLength(1);
-    expect(getConnectionIndicator().classList.contains("connection-indicator--disabled")).toBe(true);
+    expect(getConnectionIndicator().disabled).toBe(true);
   });
 
   it("shows GrandBattle snapshot errors without clearing participant candidates", async () => {
@@ -1790,10 +1790,11 @@ describe("GuildBattlePlaceholder", () => {
     await loadWorld37();
 
     const indicator = getConnectionIndicator();
-    expect(indicator.getAttribute("title")).toBe("接続中");
+    expect(indicator.getAttribute("aria-label")).toBe("拠点監視を再接続");
     const header = document.querySelector(".snapshot-summary__header");
     expect(header?.children[0]?.textContent).toBe("拠点監視");
-    expect(header?.children[1]).toBe(indicator);
+    expect(header?.children[1]?.firstElementChild).toBe(indicator);
+    expect(indicator.nextElementSibling?.textContent).toBe("接続中");
     expect(realtimeClient.subscriptions).toHaveLength(1);
 
     await act(async () => {
@@ -2263,7 +2264,7 @@ async function submitStartupForm() {
 }
 
 function getConnectionIndicator() {
-  const indicator = document.querySelector<HTMLButtonElement>(".connection-indicator");
+  const indicator = document.querySelector<HTMLButtonElement>(".snapshot-summary__header .connection-indicator__button");
 
   if (!indicator) {
     throw new Error("connection indicator was not found");
