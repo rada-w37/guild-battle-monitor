@@ -783,6 +783,15 @@ export function GuildBattlePlaceholder({
     }
   }
 
+  async function handleGuildBattleRealtimeReconnect() {
+    if (!isAutoUpdateEnabled || loadState.status !== "success" || loadState.data.worldId !== worldId) {
+      return;
+    }
+
+    stopRealtime("manual guild battle realtime reconnect", { nextState: "idle" });
+    await startRealtime(loadState.data);
+  }
+
   async function handleGrandBattleRealtimeReconnect() {
     if (!isAutoUpdateEnabled || grandBattleSnapshotLoadState.status !== "success") {
       return;
@@ -1125,7 +1134,7 @@ export function GuildBattlePlaceholder({
           selectedGuildId={guildSelectValue}
           showDevDetails={IS_DEV}
           onGuildChange={handleGuildChange}
-          onOpenSettings={() => setIsSettingsDialogOpen(true)}
+          onReconnect={handleGuildBattleRealtimeReconnect}
           onTestModeDefenseIncrease={guildBattleRealtime.testMode.increaseDefense}
           onTestModeAttackIncrease={guildBattleRealtime.testMode.increaseAttack}
           onTestModeRevive={guildBattleRealtime.testMode.reviveCastle}
@@ -2123,7 +2132,7 @@ function SnapshotStatus({
   selectedGuildId,
   showDevDetails,
   onGuildChange,
-  onOpenSettings,
+  onReconnect,
   onTestModeDefenseIncrease,
   onTestModeAttackIncrease,
   onTestModeRevive
@@ -2140,7 +2149,7 @@ function SnapshotStatus({
   readonly selectedGuildId: string;
   readonly showDevDetails: boolean;
   readonly onGuildChange: (guildId: string) => void;
-  readonly onOpenSettings: () => void;
+  readonly onReconnect: () => void;
   readonly onTestModeDefenseIncrease: (castleId: GvgCastleId, amount: number) => void;
   readonly onTestModeAttackIncrease: (castleId: GvgCastleId, amount: number) => void;
   readonly onTestModeRevive: (castleId: GvgCastleId) => void;
@@ -2179,7 +2188,7 @@ function SnapshotStatus({
       showDevDetails={showDevDetails}
       snapshot={loadState.data}
       onGuildChange={onGuildChange}
-      onOpenSettings={onOpenSettings}
+      onReconnect={onReconnect}
       onTestModeDefenseIncrease={onTestModeDefenseIncrease}
       onTestModeAttackIncrease={onTestModeAttackIncrease}
       onTestModeRevive={onTestModeRevive}
@@ -2200,7 +2209,7 @@ function SnapshotSummary({
   showDevDetails,
   snapshot,
   onGuildChange,
-  onOpenSettings,
+  onReconnect,
   onTestModeDefenseIncrease,
   onTestModeAttackIncrease,
   onTestModeRevive
@@ -2217,7 +2226,7 @@ function SnapshotSummary({
   readonly showDevDetails: boolean;
   readonly snapshot: GvgSnapshot;
   readonly onGuildChange: (guildId: string) => void;
-  readonly onOpenSettings: () => void;
+  readonly onReconnect: () => void;
   readonly onTestModeDefenseIncrease: (castleId: GvgCastleId, amount: number) => void;
   readonly onTestModeAttackIncrease: (castleId: GvgCastleId, amount: number) => void;
   readonly onTestModeRevive: (castleId: GvgCastleId) => void;
@@ -2246,7 +2255,7 @@ function SnapshotSummary({
         <ConnectionIndicator
           isAutoUpdateEnabled={isAutoUpdateEnabled}
           state={realtimeState}
-          onClick={onOpenSettings}
+          onClick={onReconnect}
         />
       </div>
       <BattleMonitorGuildSelect

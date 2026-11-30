@@ -1783,8 +1783,9 @@ describe("GuildBattlePlaceholder", () => {
     expect(getCastleRows()[2].querySelector(".ko-value--none")).not.toBeNull();
   });
 
-  it("shows a connection indicator with tooltip and opens settings on click", async () => {
-    renderComponent(vi.fn(() => Promise.resolve(snapshot)));
+  it("reconnects GuildBattle realtime from the monitoring status icon", async () => {
+    const realtimeClient = new MockGvgRealtimeClient();
+    renderComponent(vi.fn(() => Promise.resolve(snapshot)), () => realtimeClient);
 
     await loadWorld37();
 
@@ -1793,12 +1794,15 @@ describe("GuildBattlePlaceholder", () => {
     const header = document.querySelector(".snapshot-summary__header");
     expect(header?.children[0]?.textContent).toBe("拠点監視");
     expect(header?.children[1]).toBe(indicator);
+    expect(realtimeClient.subscriptions).toHaveLength(1);
 
     await act(async () => {
       indicator.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    expect(getSettingsDialog()).not.toBeNull();
+    expect(realtimeClient.sentUnsubscriptions).toHaveLength(1);
+    expect(realtimeClient.subscriptions).toHaveLength(2);
+    expect(querySettingsDialog()).toBeNull();
   });
 
   it("treats undeclared low-defense castles as safe", async () => {
