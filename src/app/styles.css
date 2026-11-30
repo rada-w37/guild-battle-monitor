@@ -2407,6 +2407,7 @@ select {
 
 .snapshot-summary__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
@@ -2419,7 +2420,8 @@ select {
 }
 
 .connection-indicator {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 31px max-content;
   flex: 0 0 auto;
   align-items: stretch;
   min-height: 28px;
@@ -2431,7 +2433,6 @@ select {
 
 .connection-indicator__button {
   display: inline-grid;
-  flex: 0 0 31px;
   place-items: center;
   padding: 0;
   border: 0;
