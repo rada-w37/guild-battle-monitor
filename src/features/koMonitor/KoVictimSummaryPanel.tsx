@@ -1,18 +1,39 @@
-import type { KoMonitorLoadState } from "./types";
+import { useEffect, useRef } from "react";
+import type { KoGuildKoTotal, KoMonitorLoadState } from "./types";
+import { useKoReconnect, type KoReconnectBattleType, type KoReconnectScope } from "./useKoReconnect";
 
-export function KoVictimSummaryPanel({ state }: { readonly state: KoMonitorLoadState }) {
-  if (state.status === "idle") {
+export function KoVictimSummaryPanel({ state, reconnectScope, battleType = "guildBattle", onReconnected }: {
+  readonly state: KoMonitorLoadState;
+  readonly reconnectScope?: KoReconnectScope;
+  readonly battleType?: KoReconnectBattleType;
+  readonly onReconnected?: () => void;
+}) {
+  const reconnect = useKoReconnect(reconnectScope, battleType, onReconnected);
+  const retainedRows = useRef<readonly KoGuildKoTotal[]>([]);
+  useEffect(() => {
+    if (!reconnect.waiting && state.status === "success" && state.rows.length > 0) retainedRows.current = state.rows;
+  }, [reconnect.waiting, state]);
+
+  if (state.status === "idle" && !reconnectScope) {
     return null;
   }
 
-  const rows = state.status === "success" || state.status === "error" ? state.rows : [];
-  const shouldMaskValues = state.status === "error";
+  const retaining = reconnectScope !== undefined && reconnect.retainTotals &&
+    (reconnect.waiting || state.status !== "success" || state.rows.length === 0);
+  const rows = retaining ? retainedRows.current : state.status === "success" || state.status === "error" ? state.rows : [];
+  const shouldMaskValues = state.status === "error" && !retaining;
 
   return (
     <section className="ko-victim-summary" aria-labelledby="ko-victim-summary-title">
-      <h2 className="ko-victim-summary__title" id="ko-victim-summary-title">
-        被KO（推定）
-      </h2>
+      <div className="ko-victim-summary__header-actions">
+        <h2 className="ko-victim-summary__title" id="ko-victim-summary-title">被KO（推定）</h2>
+        {reconnectScope ? <>
+          <button type="button" className="connection-indicator ko-victim-summary__reconnect" disabled={reconnect.disabled}
+            aria-label="KO監視を再接続" title={reconnect.available ? "KO監視を再接続" : "現在はKO監視を再接続できません"}
+            onClick={() => { void reconnect.request(); }}><span aria-hidden="true">↻</span></button>
+          <span className="ko-victim-summary__reconnect-status" role="status">{reconnect.label}</span>
+        </> : null}
+      </div>
       {state.status === "loading" ? (
         <p className="status-message ko-victim-summary__message" aria-live="polite">
           被KOデータを取得中です。

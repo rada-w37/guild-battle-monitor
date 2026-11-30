@@ -2438,6 +2438,27 @@ select {
   background: #94a3b8;
 }
 
+.ko-victim-summary__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ko-victim-summary__reconnect {
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.ko-victim-summary__reconnect:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ko-victim-summary__reconnect-status {
+  font-size: 0.75rem;
+}
+
 .connection-indicator--connected .connection-indicator__dot {
   background: #16a34a;
 }

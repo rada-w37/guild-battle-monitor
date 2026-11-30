@@ -124,6 +124,7 @@ export function useKoMonitorLoadState({
   const nowRef = useRef(now);
   const subscribeKoGuildKoTotalsRef = useRef(subscribeKoGuildKoTotals);
   const activeSubscriptionKeyRef = useRef<string | null>(null);
+  const displayedScopeRef = useRef(scope);
   const hasRepository =
     loadKoObserverRunMeta !== undefined &&
     loadKoGuildKoTotals !== undefined &&
@@ -164,6 +165,8 @@ export function useKoMonitorLoadState({
   }, [boundaryRefreshKey, enabled]);
 
   useEffect(() => {
+    const changedScope = displayedScopeRef.current !== scope;
+    displayedScopeRef.current = scope;
     if (!enabled || !hasRepository) {
       activeSubscriptionKeyRef.current = null;
       setState((currentState) => getNextKoMonitorLoadState(currentState, { status: "idle" }));
@@ -185,11 +188,12 @@ export function useKoMonitorLoadState({
     const subscribeTotalsFn: KoGuildKoTotalsSubscriber = subscribeTotals;
     let isDisposed = false;
     let unsubscribe: (() => void) | null = null;
-    setState((currentState) => (currentState.status === "idle" ? { status: "loading" } : currentState));
+    setState((currentState) => (changedScope || currentState.status === "idle" ? { status: "loading" } : currentState));
 
     async function load() {
       const currentTime = nowRef.current();
       const meta = await loadMetaFn();
+      if (isDisposed) return;
       const isObserverStarted = isKoObserverStartedForToday(meta?.lastStartedAt ?? null, currentTime);
 
       if (shouldUseKoObserverRealtime(currentTime)) {
@@ -252,5 +256,5 @@ export function useKoMonitorLoadState({
     };
   }, [boundaryRefreshKey, enabled, hasRepository, refreshKey, requestKey, scope]);
 
-  return state;
+  return displayedScopeRef.current === scope ? state : { status: "idle" };
 }

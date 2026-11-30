@@ -39,6 +39,7 @@ import {
 } from "../gvg/realtimeClientTypes";
 import type { GvgCastleId, GvgGuildId, GvgSnapshot, GvgWorldId } from "../gvg/types";
 import { KoVictimSummaryPanel } from "../koMonitor/KoVictimSummaryPanel";
+import type { KoReconnectScope } from "../koMonitor/useKoReconnect";
 import {
   KO_MONITOR_GUILD_KO_TOTALS_SCOPE,
   useKoMonitorLoadState
@@ -46,7 +47,6 @@ import {
 import type {
   KoGuildKoTotal,
   KoGuildKoTotalsSubscriber,
-  KoMonitorLoadState,
   KoObserverRunMeta
 } from "../koMonitor/types";
 import {
@@ -138,6 +138,7 @@ interface GuildBattlePlaceholderProps {
   readonly loadGrandBattleParticipants?: typeof loadGrandBattleParticipantGuilds;
   readonly loadGrandBattleLatestSnapshot?: typeof loadGrandBattleSnapshot;
   readonly loadKoObserverRunMeta?: () => Promise<KoObserverRunMeta | null>;
+  readonly koReconnectScope?: KoReconnectScope;
   readonly loadKoGuildKoTotals?: () => Promise<readonly KoGuildKoTotal[]>;
   readonly subscribeKoGuildKoTotals?: KoGuildKoTotalsSubscriber;
   readonly koMonitorNow?: () => Date;
@@ -205,6 +206,7 @@ export function GuildBattlePlaceholder({
   loadGrandBattleParticipants = loadGrandBattleParticipantGuilds,
   loadGrandBattleLatestSnapshot = loadGrandBattleSnapshot,
   loadKoObserverRunMeta,
+  koReconnectScope,
   loadKoGuildKoTotals,
   subscribeKoGuildKoTotals,
   koMonitorNow = getCurrentDate,
@@ -315,6 +317,7 @@ export function GuildBattlePlaceholder({
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = useState(false);
   const [isTestModeEnabled, setIsTestModeEnabled] = useState(false);
   const [koMonitorRefreshKey, setKoMonitorRefreshKey] = useState(0);
+  const refreshKoMonitorAfterReconnect = useCallback(() => setKoMonitorRefreshKey((key) => key + 1), []);
   const [editableAlertThresholds, setEditableAlertThresholds] = useState<EditableGuildBattleAlertThresholds>(() =>
     loadGuildBattleAlertThresholds()
   );
@@ -411,9 +414,16 @@ export function GuildBattlePlaceholder({
     loadKoGuildKoTotals,
     now: koMonitorNow,
     refreshKey: koMonitorRefreshKey,
-    scope: KO_MONITOR_GUILD_KO_TOTALS_SCOPE,
+    scope: `${KO_MONITOR_GUILD_KO_TOTALS_SCOPE}:${configuredGuildId ?? ""}:${configuredGuildWorldId ?? ""}:${activeMode}`,
     subscribeKoGuildKoTotals
   });
+  const koMonitorPanel = <KoVictimSummaryPanel
+    key={`${configuredGuildId ?? ""}:${configuredGuildWorldId ?? ""}:${activeMode}:${koReconnectScope?.accessKey !== undefined}`}
+    state={koMonitorState}
+    reconnectScope={koReconnectScope}
+    battleType={activeMode}
+    onReconnected={refreshKoMonitorAfterReconnect}
+  />;
   useEffect(() => {
     return () => {
       stopRealtime("component unmounted");
@@ -1120,7 +1130,7 @@ export function GuildBattlePlaceholder({
           </form>
         ) : null}
 
-        <KoVictimSummaryPanel state={koMonitorState} />
+        {koMonitorPanel}
         <SnapshotStatus
           alertThresholds={alertThresholds}
           canEdit={appCapabilities.localSettings.editable}
@@ -1150,7 +1160,7 @@ export function GuildBattlePlaceholder({
             participantLoadState={grandBattleParticipantLoadState}
             selectedGuildId={selectedGrandBattleGuildId}
             snapshotLoadState={grandBattleSnapshotLoadState}
-            koMonitorState={koMonitorState}
+            koMonitorPanel={koMonitorPanel}
             alertThresholds={alertThresholds}
             isAutoUpdateEnabled={isAutoUpdateEnabled}
             realtimeState={grandBattleRealtimeState}
@@ -1259,7 +1269,7 @@ function GrandBattleSetupPanel({
   draftSource,
   hideManualSourceControls,
   isAutoUpdateEnabled,
-  koMonitorState,
+  koMonitorPanel,
   participantCandidatesByBlock,
   participantCandidates,
   participantLoadState,
@@ -1279,7 +1289,7 @@ function GrandBattleSetupPanel({
   readonly draftSource: GrandBattleSource;
   readonly hideManualSourceControls: boolean;
   readonly isAutoUpdateEnabled: boolean;
-  readonly koMonitorState: KoMonitorLoadState;
+  readonly koMonitorPanel: ReactNode;
   readonly participantCandidatesByBlock: GrandBattleParticipantCandidatesByBlock;
   readonly participantCandidates: readonly GrandBattleParticipantGuildCandidate[];
   readonly participantLoadState: AsyncLoadState<readonly GrandBattleParticipantGuildCandidate[]>;
@@ -1297,7 +1307,7 @@ function GrandBattleSetupPanel({
   if (hideManualSourceControls) {
     return (
       <section className="grand-battle-setup">
-        <KoVictimSummaryPanel state={koMonitorState} />
+        {koMonitorPanel}
 
         <GrandBattleSnapshotStatus
           alertThresholds={alertThresholds}
@@ -1401,7 +1411,7 @@ function GrandBattleSetupPanel({
         </button>
       </div>
 
-      <KoVictimSummaryPanel state={koMonitorState} />
+      {koMonitorPanel}
 
       <GrandBattleSnapshotStatus
         alertThresholds={alertThresholds}

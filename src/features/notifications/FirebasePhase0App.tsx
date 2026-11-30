@@ -222,6 +222,7 @@ export function FirebasePhase0App({
       loadKoObserverRunMeta={loadKoMeta}
       loadKoGuildKoTotals={loadKoTotals}
       subscribeKoGuildKoTotals={subscribeKoTotals}
+      koReconnectScope={notificationSettingsContext?.request}
       modeOverride={sharedGuild.status === "fallback" ? "guest" : undefined}
       permissionsOverride={permissionsOverride}
       settingsDraftExternal={settingsDraftExternal}

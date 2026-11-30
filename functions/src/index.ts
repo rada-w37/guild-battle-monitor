@@ -14,6 +14,7 @@ import {
   suspendNotificationRule
 } from "./notificationSettings.js";
 import { dispatchNotificationRequest } from "./notificationDispatch.js";
+import { getKoReconnectStatus, requestKoReconnect } from "./koReconnect.js";
 import { syncGuildBattleGuildCandidates } from "./guildBattleGuildCandidates.js";
 
 initializeApp();
@@ -24,6 +25,8 @@ export {
   getNotificationSettings,
   getNotificationSettingsV2,
   getOwnerGuildShare,
+  getKoReconnectStatus,
+  requestKoReconnect,
   saveNotificationDestination,
   saveNotificationRule,
   saveNotificationRuleV2,
