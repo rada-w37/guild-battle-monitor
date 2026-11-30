@@ -1,5 +1,6 @@
 export interface KoObserverRunMeta {
   readonly lastStartedAt: Date;
+  readonly battleSessionId?: string;
 }
 
 export interface KoGuildKoTotal {
@@ -20,10 +21,12 @@ export type KoMonitorLoadState =
   | {
       readonly status: "success";
       readonly isObserverStarted: boolean;
+      readonly battleSessionId?: string;
       readonly rows: readonly KoGuildKoTotal[];
     }
   | {
       readonly status: "error";
       readonly error: Error;
+      readonly battleSessionId?: string;
       readonly rows: readonly KoGuildKoTotal[];
     };

@@ -86,6 +86,7 @@ function isSameKoMonitorLoadState(currentState: KoMonitorLoadState, nextState: K
   if (currentState.status === "success" && nextState.status === "success") {
     return (
       currentState.isObserverStarted === nextState.isObserverStarted &&
+      currentState.battleSessionId === nextState.battleSessionId &&
       isSameKoGuildKoTotals(currentState.rows, nextState.rows)
     );
   }
@@ -94,6 +95,7 @@ function isSameKoMonitorLoadState(currentState: KoMonitorLoadState, nextState: K
     return (
       currentState.error.name === nextState.error.name &&
       currentState.error.message === nextState.error.message &&
+      currentState.battleSessionId === nextState.battleSessionId &&
       isSameKoGuildKoTotals(currentState.rows, nextState.rows)
     );
   }
@@ -192,9 +194,14 @@ export function useKoMonitorLoadState({
 
     async function load() {
       const currentTime = nowRef.current();
-      const meta = await loadMetaFn();
+      let meta = await loadMetaFn();
       if (isDisposed) return;
-      const isObserverStarted = isKoObserverStartedForToday(meta?.lastStartedAt ?? null, currentTime);
+      const applyRows = (rows: readonly KoGuildKoTotal[]) => {
+        const next: KoMonitorLoadState = { status: "success", rows,
+          isObserverStarted: isKoObserverStartedForToday(meta?.lastStartedAt ?? null, nowRef.current()),
+          ...(meta?.battleSessionId ? { battleSessionId: meta.battleSessionId } : {}) };
+        setState((currentState) => getNextKoMonitorLoadState(currentState, next));
+      };
 
       if (shouldUseKoObserverRealtime(currentTime)) {
         const subscriptionKey = createKoMonitorSubscriptionKey({
@@ -203,20 +210,29 @@ export function useKoMonitorLoadState({
           scope
         });
         activeSubscriptionKeyRef.current = subscriptionKey;
+        let revision = 0;
         unsubscribe = subscribeTotalsFn(
           (rows) => {
-            if (!isDisposed && activeSubscriptionKeyRef.current === subscriptionKey) {
-              setState((currentState) =>
-                getNextKoMonitorLoadState(currentState, { status: "success", isObserverStarted, rows })
-              );
-            }
+            const receivedRevision = ++revision;
+            if (isDisposed || activeSubscriptionKeyRef.current !== subscriptionKey) return;
+            if (rows.length > 0 || !meta?.battleSessionId) { applyRows(rows); return; }
+            // An empty projection can be the start of a different battle.
+            void loadMetaFn().then((latestMeta) => {
+              if (isDisposed || activeSubscriptionKeyRef.current !== subscriptionKey || receivedRevision !== revision) return;
+              meta = latestMeta;
+              applyRows(rows);
+            }).catch(() => {
+              if (!isDisposed && activeSubscriptionKeyRef.current === subscriptionKey && receivedRevision === revision) applyRows(rows);
+            });
           },
           (error) => {
+            revision += 1;
             if (!isDisposed && activeSubscriptionKeyRef.current === subscriptionKey) {
               setState((currentState) =>
                 getNextKoMonitorLoadState(currentState, {
                   status: "error",
                   error,
+                  ...(meta?.battleSessionId ? { battleSessionId: meta.battleSessionId } : {}),
                   rows: getKoMonitorRows(currentState)
                 })
               );
@@ -230,9 +246,7 @@ export function useKoMonitorLoadState({
       const rows = await loadTotalsFn();
 
       if (!isDisposed) {
-        setState((currentState) =>
-          getNextKoMonitorLoadState(currentState, { status: "success", isObserverStarted, rows })
-        );
+        applyRows(rows);
       }
     }
 
@@ -243,6 +257,7 @@ export function useKoMonitorLoadState({
           getNextKoMonitorLoadState(currentState, {
             status: "error",
             error: error instanceof Error ? error : new Error("KO monitor data could not be loaded."),
+            ...(currentState.status === "success" || currentState.status === "error" ? { battleSessionId: currentState.battleSessionId } : {}),
             rows: getKoMonitorRows(currentState)
           })
         );

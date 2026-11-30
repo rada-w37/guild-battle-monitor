@@ -6,7 +6,7 @@ const cooldownMs = 5_000;
 const region = "asia-northeast1";
 
 export const getKoReconnectStatus = onCall({ region }, (request) => handleKoReconnect(request, false));
-export const requestKoReconnect = onCall({ region }, (request) => handleKoReconnect(request, true));
+export const requestKoReconnect = onCall({ region, timeoutSeconds: 15 }, (request) => handleKoReconnect(request, true));
 
 async function handleKoReconnect(request: CallableRequest, create: boolean) {
   const { guildId, accessKey, battleType, requestId, generation, previousRequestId } = request.data ?? {};
@@ -29,21 +29,26 @@ async function handleKoReconnect(request: CallableRequest, create: boolean) {
     const runtime = snapshot.data();
     const now = snapshot.readTime.toMillis();
     const support = runtime?.reconnectSupport;
+    const matchesBattle = typeof support?.sessionId === "string" && support.sessionId === runtime?.publishedSessionId &&
+      support.guildId === guildId && Number.isInteger(share.world) && support.worldId === String(1000 + share.world) &&
+      support.battleType === battleType;
     const available = typeof runtime?.ownerId === "string" && runtime.expiresAt instanceof Timestamp &&
       runtime.expiresAt.toMillis() > now && typeof support?.generation === "number" && support.generation === runtime.fenceToken &&
-      support.sessionId === runtime.activeSessionId && support.guildId === guildId &&
-      Number.isInteger(share.world) && support.worldId === String(1000 + share.world) &&
-      support.battleType === battleType && typeof support.endsAt === "number" && support.endsAt > now;
+      matchesBattle && support.sessionId === runtime.activeSessionId && typeof support.endsAt === "number" && support.endsAt > now;
 
-    const latest = support?.guildId === guildId && support.worldId === String(1000 + share.world) && support.battleType === battleType &&
+    const latest = matchesBattle &&
       runtime?.reconnectRequest?.generation === support.generation ? runtime?.reconnectRequest : undefined;
     const pending = latest?.status === "pending" || latest?.status === "processing";
-    const status = latest ? (pending && (!available || latest.deadlineAt <= now) ? "failed" :
-      latest.status === "succeeded" && !available ? null : latest.status) : null;
+    const status = latest ? (pending && (!available || latest.deadlineAt <= now) ? "failed" : latest.status) : null;
+    const connectionState = !matchesBattle ? null : !available ? "disconnected" :
+      support.connectionState === "connected" || support.connectionState === "reconnecting" ||
+      support.connectionState === "disconnected" ? support.connectionState : null;
     const remainingCooldownMs = latest ? Math.max(0, latest.requestedAt + cooldownMs - now) : 0;
-    const canRequest = Boolean(available && support.endsAt - now >= 60_000);
+    const canRequest = Boolean(available && connectionState !== null && support.endsAt - now >= 60_000);
     const current = {
       canRequest,
+      battleSessionId: matchesBattle ? support.sessionId as string : null,
+      connectionState,
       generation: canRequest ? support.generation as number : null,
       requestId: (latest?.id as string | undefined) ?? null,
       status: status as string | null,

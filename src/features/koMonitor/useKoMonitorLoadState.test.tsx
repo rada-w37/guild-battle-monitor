@@ -123,6 +123,24 @@ describe("useKoMonitorLoadState", () => {
     expect(subscribeKoGuildKoTotals).toHaveBeenCalledTimes(2);
   });
 
+  it("rechecks the battle identity before applying an empty projection", async () => {
+    let emitRows: ((rows: readonly KoGuildKoTotal[]) => void) | undefined;
+    let battleSessionId = "previous-battle";
+    const subscribeKoGuildKoTotals: KoGuildKoTotalsSubscriber = (onRows) => {
+      emitRows = onRows;
+      onRows(koGuildKoTotals);
+      return () => {};
+    };
+    const rendered = renderHookProbe(createKoMonitorOptions({ subscribeKoGuildKoTotals,
+      loadKoObserverRunMeta: async () => ({ lastStartedAt: new Date(2026, 4, 27, 20, 40), battleSessionId }) }));
+    await flushPromises();
+    expect(getLastState(rendered.states)).toMatchObject({ battleSessionId, rows: koGuildKoTotals });
+
+    battleSessionId = "new-battle";
+    await act(async () => { emitRows?.([]); });
+    expect(getLastState(rendered.states)).toMatchObject({ battleSessionId, rows: [] });
+  });
+
   it("does not subscribe while disabled", async () => {
     const loadKoGuildKoTotals = vi.fn(() => Promise.resolve(koGuildKoTotals));
     const loadKoObserverRunMeta = vi.fn(() =>

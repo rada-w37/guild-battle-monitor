@@ -17,9 +17,10 @@ let runtime: Record<string, unknown>;
 
 beforeEach(() => {
   update.mockClear();
-  runtime = { ownerId: "observer", fenceToken: 2, activeSessionId: "battle", expiresAt: Timestamp.fromMillis(now + 40_000),
+  runtime = { ownerId: "observer", fenceToken: 2, activeSessionId: "battle", publishedSessionId: "battle",
+    expiresAt: Timestamp.fromMillis(now + 40_000),
     reconnectSupport: { generation: 2, sessionId: "battle", guildId: scope.guildId, worldId: "1037",
-      battleType: scope.battleType, endsAt: now + 80_000 } };
+      battleType: scope.battleType, endsAt: now + 80_000, connectionState: "connected" } };
   update.mockImplementation((_ref, fields) => Object.assign(runtime, fields));
   getFirestore.mockReturnValue({ doc: (path: string) => path, runTransaction: (run: (transaction: unknown) => unknown) => run({
     get: async (path: string) => ({ readTime: Timestamp.fromMillis(now), data: () => path.startsWith("guildShares/") ?
@@ -50,4 +51,22 @@ it("deduplicates requests and refuses a different battle, stale generation or a 
   Object.assign(runtime.reconnectRequest as object, { status: "succeeded" });
   await expect(requestKoReconnect.run(create(nextRequestId, requestId))).resolves.toMatchObject({ requestId, status: "succeeded" });
   expect(update).toHaveBeenCalledTimes(1);
+});
+
+it("reports current connection even after a successful request and hides requests from an older battle", async () => {
+  runtime.reconnectRequest = { id: requestId, generation: 2, requestedAt: now - 10_000, status: "succeeded" };
+  const status = () => getKoReconnectStatus.run(input({ accessKey: "admin" }));
+  await expect(status()).resolves.toMatchObject({ requestId, connectionState: "connected", battleSessionId: "battle" });
+  Object.assign(runtime.reconnectSupport as object, { connectionState: "disconnected" });
+  await expect(status()).resolves.toMatchObject({ requestId, connectionState: "disconnected" });
+  Object.assign(runtime.reconnectSupport as object, { connectionState: "reconnecting" });
+  await expect(status()).resolves.toMatchObject({ requestId, connectionState: "reconnecting" });
+  runtime.publishedSessionId = "next-battle";
+  await expect(status()).resolves.toMatchObject({ requestId: null, battleSessionId: null, connectionState: null, canRequest: false });
+});
+
+it("keeps requests disabled while an older observer version is still running", async () => {
+  delete (runtime.reconnectSupport as { connectionState?: string }).connectionState;
+  await expect(getKoReconnectStatus.run(input({ accessKey: "admin" })))
+    .resolves.toMatchObject({ canRequest: false, connectionState: null });
 });

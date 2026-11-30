@@ -9,18 +9,24 @@ export function KoVictimSummaryPanel({ state, reconnectScope, battleType = "guil
   readonly onReconnected?: () => void;
 }) {
   const reconnect = useKoReconnect(reconnectScope, battleType, onReconnected);
-  const retainedRows = useRef<readonly KoGuildKoTotal[]>([]);
+  const retained = useRef<{ battleSessionId: string; rows: readonly KoGuildKoTotal[] } | null>(null);
+  const battleSessionId = state.status === "success" || state.status === "error" ? state.battleSessionId : undefined;
   useEffect(() => {
-    if (!reconnect.waiting && state.status === "success" && state.rows.length > 0) retainedRows.current = state.rows;
-  }, [reconnect.waiting, state]);
+    if (battleSessionId && retained.current?.battleSessionId !== battleSessionId) retained.current = null;
+    if (!reconnect.waiting && state.status === "success" && battleSessionId && state.rows.length > 0) {
+      retained.current = { battleSessionId, rows: state.rows };
+    }
+  }, [battleSessionId, reconnect.waiting, state]);
 
   if (state.status === "idle" && !reconnectScope) {
     return null;
   }
 
-  const retaining = reconnectScope !== undefined && reconnect.retainTotals &&
+  const held = retained.current;
+  const retaining = reconnectScope !== undefined && held !== null && held.battleSessionId === reconnect.retentionSessionId &&
+    (battleSessionId === undefined || battleSessionId === held.battleSessionId) &&
     (reconnect.waiting || state.status !== "success" || state.rows.length === 0);
-  const rows = retaining ? retainedRows.current : state.status === "success" || state.status === "error" ? state.rows : [];
+  const rows = retaining ? held.rows : state.status === "success" || state.status === "error" ? state.rows : [];
   const shouldMaskValues = state.status === "error" && !retaining;
 
   return (
@@ -34,6 +40,11 @@ export function KoVictimSummaryPanel({ state, reconnectScope, battleType = "guil
           <span className="ko-victim-summary__reconnect-status" role="status">{reconnect.label}</span>
         </> : null}
       </div>
+      {reconnect.operationError && !reconnect.waiting ? (
+        <p className="status-message status-message--error ko-victim-summary__message" role="alert">
+          KO監視の再接続を確認できませんでした。
+        </p>
+      ) : null}
       {state.status === "loading" ? (
         <p className="status-message ko-victim-summary__message" aria-live="polite">
           被KOデータを取得中です。

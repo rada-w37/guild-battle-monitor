@@ -89,7 +89,10 @@ async function requireFirestore(): Promise<import("firebase/firestore").Firestor
 function createKoObserverRunMeta(data: import("firebase/firestore").DocumentData): KoObserverRunMeta | null {
   const lastStartedAt = toDateOrNull(data.lastStartedAt);
 
-  return lastStartedAt === null ? null : { lastStartedAt };
+  return lastStartedAt === null ? null : {
+    lastStartedAt,
+    ...(typeof data.battleSessionId === "string" ? { battleSessionId: data.battleSessionId } : {})
+  };
 }
 
 function createKoGuildKoTotal(
